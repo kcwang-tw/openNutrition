@@ -28,8 +28,18 @@ echo "== main 對齊 upstream/main（只允許 fast-forward）"
 git checkout -q main
 git merge -q --ff-only upstream/main
 
-# 分支清單放在 fork/base，以 fork/base 上的版本為準
-branches=$(git show fork/base:.fork/branches | sed 's/#.*//' | awk 'NF')
+# 分支清單放在 fork/base，以 fork/base 上的版本為準。
+# 每行「分支 [底層分支]」：有第二欄的是疊在前面某個功能分支上的分支。
+entries=$(git show fork/base:.fork/branches | sed 's/#.*//' | awk 'NF')
+
+# rebase 前先記下每個功能分支原本的頂端，疊層分支要用它來只搬自己的 commit
+old_tips=""
+while read -r b _; do
+  [[ -z "$b" ]] && continue
+  tip=$(git rev-parse -q --verify "refs/heads/$b" || true)
+  old_tips+="$b $tip"$'\n'
+done <<<"$entries"
+old_tip() { awk -v b="$1" '$1 == b { print $2 }' <<<"$old_tips"; }
 
 rebase_onto_upstream() {
   local b=$1
@@ -40,23 +50,45 @@ rebase_onto_upstream() {
   fi
 }
 
+# 疊層分支：只把 底層分支舊頂端..分支 這段 commit 搬到 rebase 後的底層分支上
+rebase_onto_base() {
+  local b=$1 base=$2 old
+  old=$(old_tip "$base")
+  if ! git rebase -q --onto "$base" "$old" "$b"; then
+    git rebase --abort
+    echo "!! $b rebase 到 $base 時有衝突，已還原。請手動處理：git rebase --onto $base $old $b" >&2
+    exit 2
+  fi
+}
+
 echo "== rebase fork/base"
 rebase_onto_upstream fork/base
 
 included=()
-for b in $branches; do
+seen=" "
+while read -r b base; do
+  [[ -z "$b" ]] && continue
   if ! git rev-parse -q --verify "refs/heads/$b" >/dev/null; then
     echo "!! .fork/branches 列了 $b，但本機沒有這個分支" >&2
     exit 2
   fi
-  rebase_onto_upstream "$b"
+  if [[ -n "$base" ]]; then
+    if [[ "$seen" != *" $base "* ]]; then
+      echo "!! $b 疊在 $base 上，但 $base 沒有列在它前面" >&2
+      exit 2
+    fi
+    rebase_onto_base "$b" "$base"
+  else
+    rebase_onto_upstream "$b"
+  fi
+  seen+="$b "
   # 上游合併後，rebase 會丟掉已經在上游的 commit，分支就沒有自己的 commit 了
-  if [[ -z "$(git log --oneline upstream/main.."$b")" ]]; then
+  if [[ -z "$(git log --oneline "${base:-upstream/main}".."$b")" ]]; then
     echo "-- $b 已在上游，可以從 .fork/branches 移除"
     continue
   fi
   included+=("$b")
-done
+done <<<"$entries"
 
 prev_tw=$(git rev-parse -q --verify refs/heads/tw || true)
 echo "== 重建 tw：upstream/main + fork/base + ${included[*]:-（無功能分支）}"
