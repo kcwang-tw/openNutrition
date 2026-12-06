@@ -77,5 +77,18 @@ Docker image 啟動時會自動跑資料庫 migration（`AUTO_MIGRATE=true`）�
 2. 把分支名稱加進 `fork/base` 的 `.fork/branches`，commit。
 3. 跑 `scripts/fork/sync.sh`。
 
+### 疊在其他功能分支上的分支
+
+要用到 `zh-TW.ts` 這類還沒進上游的檔案時（例如 `feat/photo-context` 的中文字串），從那個功能分支開新分支，
+並在 `.fork/branches` 寫成兩欄，底層分支要列在前面：
+
+```
+feat/i18n-zh-tw
+feat/photo-context feat/i18n-zh-tw
+```
+
+腳本會先 rebase 底層分支，再用 `git rebase --onto` 只把疊層分支自己的 commit 搬到新的底層上，
+底層改過的 commit 不會在疊層分支留下舊版本。
+
 只屬於這個 fork、不打算送回上游的東西（例如台灣食藥署資料匯入如果上游不收），直接 commit 在
 `fork/base`。
