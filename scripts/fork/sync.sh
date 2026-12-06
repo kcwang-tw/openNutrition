@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# 把這個 fork 跟上游同步，並重建 tw 部署分支。說明見 docs/FORK.md。
+# Syncs this fork with upstream and rebuilds the tw deploy branch. See docs/FORK.md.
 #
-#   scripts/fork/sync.sh            同步、重建 tw、跑 typecheck 與測試
-#   scripts/fork/sync.sh --no-test  只同步與重建
+#   scripts/fork/sync.sh            sync, rebuild tw, run typecheck and tests
+#   scripts/fork/sync.sh --no-test  sync and rebuild only
 #
-# 只改本機分支，不 push。rebase 有衝突時會停下來，分支保持原樣。
+# Touches local branches only and never pushes. Stops on a rebase conflict, leaving the branch as it was.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -12,7 +12,7 @@ run_tests=1
 [[ "${1:-}" == "--no-test" ]] && run_tests=0
 
 if ! git diff --quiet || ! git diff --cached --quiet; then
-  echo "工作目錄有未 commit 的改動，請先 commit 或 stash。" >&2
+  echo "The working tree has uncommitted changes; commit or stash them first." >&2
   exit 1
 fi
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://github.com/DuarteSantos8/openNutrition.git
@@ -20,19 +20,19 @@ git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://g
 start=$(git branch --show-current)
 trap 'git checkout -q "$start" 2>/dev/null || true' EXIT
 
-echo "== 抓上游與 origin"
+echo "== Fetching upstream and origin"
 git fetch -q upstream --tags --prune
 git fetch -q origin --prune
 
-echo "== main 對齊 upstream/main（只允許 fast-forward）"
+echo "== Moving main to upstream/main (fast-forward only)"
 git checkout -q main
 git merge -q --ff-only upstream/main
 
-# 分支清單放在 fork/base，以 fork/base 上的版本為準。
-# 每行「分支 [底層分支]」：有第二欄的是疊在前面某個功能分支上的分支。
+# The branch list lives on fork/base; the copy there is the one that counts.
+# Each line is "branch [base]": a second column means the branch is stacked on an earlier feature branch.
 entries=$(git show fork/base:.fork/branches | sed 's/#.*//' | awk 'NF')
 
-# rebase 前先記下每個功能分支原本的頂端，疊層分支要用它來只搬自己的 commit
+# Record each feature branch's tip before rebasing; stacked branches use it to move only their own commits
 old_tips=""
 while read -r b _; do
   [[ -z "$b" ]] && continue
@@ -45,18 +45,18 @@ rebase_onto_upstream() {
   local b=$1
   if ! git rebase -q upstream/main "$b"; then
     git rebase --abort
-    echo "!! $b rebase 到 upstream/main 時有衝突，已還原。請手動處理：git rebase upstream/main $b" >&2
+    echo "!! $b conflicts when rebased onto upstream/main; aborted. Resolve by hand: git rebase upstream/main $b" >&2
     exit 2
   fi
 }
 
-# 疊層分支：只把 底層分支舊頂端..分支 這段 commit 搬到 rebase 後的底層分支上
+# Stacked branch: move only the commits old-base-tip..branch onto the rebased base
 rebase_onto_base() {
   local b=$1 base=$2 old
   old=$(old_tip "$base")
   if ! git rebase -q --onto "$base" "$old" "$b"; then
     git rebase --abort
-    echo "!! $b rebase 到 $base 時有衝突，已還原。請手動處理：git rebase --onto $base $old $b" >&2
+    echo "!! $b conflicts when rebased onto $base; aborted. Resolve by hand: git rebase --onto $base $old $b" >&2
     exit 2
   fi
 }
@@ -69,12 +69,12 @@ seen=" "
 while read -r b base; do
   [[ -z "$b" ]] && continue
   if ! git rev-parse -q --verify "refs/heads/$b" >/dev/null; then
-    echo "!! .fork/branches 列了 $b，但本機沒有這個分支" >&2
+    echo "!! .fork/branches lists $b, but there is no such local branch" >&2
     exit 2
   fi
   if [[ -n "$base" ]]; then
     if [[ "$seen" != *" $base "* ]]; then
-      echo "!! $b 疊在 $base 上，但 $base 沒有列在它前面" >&2
+      echo "!! $b is stacked on $base, but $base is not listed before it" >&2
       exit 2
     fi
     rebase_onto_base "$b" "$base"
@@ -82,33 +82,33 @@ while read -r b base; do
     rebase_onto_upstream "$b"
   fi
   seen+="$b "
-  # 上游合併後，rebase 會丟掉已經在上游的 commit，分支就沒有自己的 commit 了
+  # Once upstream merges it, the rebase drops the commits already upstream and the branch has none of its own
   if [[ -z "$(git log --oneline "${base:-upstream/main}".."$b")" ]]; then
-    echo "-- $b 已在上游，可以從 .fork/branches 移除"
+    echo "-- $b is upstream now; remove it from .fork/branches"
     continue
   fi
   included+=("$b")
 done <<<"$entries"
 
 prev_tw=$(git rev-parse -q --verify refs/heads/tw || true)
-echo "== 重建 tw：upstream/main + fork/base + ${included[*]:-（無功能分支）}"
+echo "== Rebuilding tw: upstream/main + fork/base + ${included[*]:-(no feature branches)}"
 git checkout -q -B tw upstream/main
 git merge -q --no-ff --no-edit fork/base -m "tw: fork/base"
 for b in ${included[@]+"${included[@]}"}; do
   if ! git merge -q --no-ff --no-edit "$b" -m "tw: $b"; then
     git merge --abort
-    echo "!! $b 跟前面的分支有衝突，tw 沒有建好。先把兩個分支調整到不衝突再重跑。" >&2
+    echo "!! $b conflicts with an earlier branch; tw was not built. Make the two branches agree, then run again." >&2
     exit 2
   fi
 done
 
 if (( run_tests )); then
-  echo "== 檢查 tw"
+  echo "== Checking tw"
   if [[ ! -d node_modules || -z "$prev_tw" ]] || ! git diff --quiet "$prev_tw" HEAD -- package-lock.json; then npm ci --no-audit --no-fund; fi
   [[ -f src/i18n/zh-TW.ts ]] && npx tsx scripts/fork/missing-keys.ts
   npm run typecheck
   npm test
 fi
 
-echo "== 完成。tw = $(git rev-parse --short tw)，上游 = $(git rev-parse --short upstream/main) $(git describe --tags --abbrev=0 upstream/main 2>/dev/null || true)"
-echo "   功能分支被 rebase 過；要更新 GitHub 上的 PR 分支，請自己 push --force-with-lease。"
+echo "== Done. tw = $(git rev-parse --short tw), upstream = $(git rev-parse --short upstream/main) $(git describe --tags --abbrev=0 upstream/main 2>/dev/null || true)"
+echo "   Feature branches were rebased; to update the PR branches on GitHub, push --force-with-lease yourself."
