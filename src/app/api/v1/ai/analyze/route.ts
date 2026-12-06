@@ -1,3 +1,4 @@
+import { CONTEXT_MAX } from '@/modules/ai/schema'
 import { analyzeMealPhoto } from '@/modules/ai/service'
 import { sendTo } from '@/modules/push/service'
 import { translator } from '@/i18n'
@@ -21,7 +22,11 @@ export const POST = route(async (req) => {
   const file = form.get('photo')
   if (!(file instanceof File)) throw new HttpError(400, 'invalid_upload', 'Missing field "photo"')
   if (file.size > max) throw new HttpError(413, 'too_large', `The photo is larger than ${config().MAX_UPLOAD_MB} MB`)
+  const raw = form.get('context')
+  const context = typeof raw === 'string' ? raw.trim() : ''
+  if (context.length > CONTEXT_MAX) throw new HttpError(400, 'invalid_context', `The note about the meal is longer than ${CONTEXT_MAX} characters`)
   const { analysis, done } = await analyzeMealPhoto(db, user, Buffer.from(await file.arrayBuffer()), {
+    context: context || undefined,
     // a slow model finished after the page stopped waiting: tell the phone
     onLate: (a) => {
       if (a.status !== 'done' && a.status !== 'failed') return

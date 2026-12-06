@@ -81,6 +81,19 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
+/** Same limit as the server (CONTEXT_MAX in modules/ai/schema.ts). */
+const CONTEXT_MAX = 500
+
+/** The note sent with the photo, shown back so the user sees what the AI was told. */
+function ContextNote({ text, label }: { text: string; label: string }) {
+  return (
+    <div className="mt-2 first:mt-0">
+      <div className="lbl">{label}</div>
+      <p className="text-[0.9375rem] whitespace-pre-wrap break-words">{text}</p>
+    </div>
+  )
+}
+
 function unitFor(m: Match) {
   return m.basisUnit === 'serving' ? 'serving' : m.basisUnit
 }
@@ -93,6 +106,8 @@ export default function PhotoPage() {
   const [meal, setMeal] = useState(params.get('meal') ?? defaultMeal(user.settings.mealSlots))
   const status = useApi<AiStatus>('/api/v1/ai/status')
   const [preview, setPreview] = useState<string | null>(null)
+  // what the user tells the AI about the meal ("shared by three"); sent with the photo, never saved
+  const [context, setContext] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
@@ -174,6 +189,7 @@ export default function PhotoPage() {
     try {
       const form = new FormData()
       form.append('photo', await shrink(file), 'meal.jpg')
+      if (context.trim()) form.append('context', context.trim())
       const r = await api<{ analysis: Analysis }>('/api/v1/ai/analyze', { form })
       if (r.analysis.status === 'pending') {
         remember(r.analysis.id)
@@ -267,6 +283,11 @@ export default function PhotoPage() {
             </div>
           ) : working ? null : (
             <div className="grid gap-2 mb-3">
+              <div>
+                <label className="lbl" htmlFor="p-context">{t('photo.contextLabel')}</label>
+                <textarea id="p-context" className="field on2 !min-h-0" rows={2} maxLength={CONTEXT_MAX} value={context} onChange={(e) => setContext(e.target.value)} placeholder={t('photo.contextPlaceholder')} aria-describedby="p-context-hint" />
+                <p id="p-context-hint" className="small muted mt-1">{t('photo.contextHint')}</p>
+              </div>
               <label className="btn primary">
                 <Icon name="camera" /> {t('photo.take')}
                 <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy || !!pending} />
@@ -305,6 +326,7 @@ export default function PhotoPage() {
                 <span className="flex-1">{t('photo.analyzing')}</span>
                 {waited > 0 && <span className="num muted small">{Math.floor(waited / 60)}:{String(waited % 60).padStart(2, '0')}</span>}
               </div>
+              {context.trim() && <ContextNote text={context.trim()} label={t('photo.contextLabel')} />}
               {pending && (
                 <>
                   <p className="small muted mt-2">{pending.provider === 'ollama' ? t('photo.slowLocal') : t('photo.slow')}</p>
@@ -332,6 +354,7 @@ export default function PhotoPage() {
             <img src={preview} alt="" className="w-full rounded-[var(--r-card)] mb-3 max-h-56 object-cover" />
           )}
           <div className="banner" role="note"><Icon name="info" /><span>{t('photo.estimateWarning')}</span></div>
+          {context.trim() && <div className="card"><ContextNote text={context.trim()} label={t('photo.contextLabel')} /></div>}
           {!analysis.result?.isFood && <div className="card"><p className="mb-3">{t('photo.notFood')}</p><Link className="btn tinted" href={manualHref}>{t('photo.fallback')}</Link></div>}
 
           {items.map((it) => (
