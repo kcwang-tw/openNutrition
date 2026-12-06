@@ -37,7 +37,8 @@ Discussion #42 whether they would take it.
 
 ### 2. Split composite dishes into ingredients
 
-Status: design on `feat/dish-ingredients`.
+Status: implemented on `feat/dish-ingredients` (not pushed). Design and resolved decisions:
+[dish-ingredients-design.md](dish-ingredients-design.md), kept here so the upstream PR carries code only.
 
 - When nothing matches, ask the AI to split the dish into ingredients with estimated weights, for example
   stir-fried pork with scallion into pork slices 60 g, scallion 15 g, oil 8 g, then match each one. Show them
