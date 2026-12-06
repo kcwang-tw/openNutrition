@@ -1,3 +1,5 @@
+import { ZH } from './terms-zh'
+
 // German food words -> the English words USDA and most Open Food Facts records use. The
 // catalogue is largely English; with this a German search ("Haferflocken", "Hähnchenbrust",
 // "Vollmilch") still finds "Oats", "Chicken breast", "Milk, whole". Keys are search keys
@@ -125,5 +127,5 @@ export function vietnameseTokens(tokens: string[]): string[] {
 /** The English alternatives for one search word, or none. `locale` 'vi' adds the Vietnamese words. */
 export function englishFor(token: string, locale?: string): string[] {
   if (locale === 'vi' && VI[token]) return VI[token]
-  return DE[token] ?? DE[plain(token)] ?? []
+  return DE[token] ?? DE[plain(token)] ?? ZH[token] ?? []
 }

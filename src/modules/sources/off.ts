@@ -85,6 +85,7 @@ export const OFF_FIELDS = [
   'product_name_es',
   'product_name_pt',
   'product_name_vi',
+  'product_name_zh',
   'generic_name',
   'brands',
   'categories_tags',
@@ -217,8 +218,9 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     name: name.slice(0, 200),
     // the label's name in each app language, when Open Food Facts has it
     names: Object.fromEntries(
-      ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi']
-        .map((l) => [l, String(p[`product_name_${l}`] ?? '').trim().slice(0, 200)])
+      // Open Food Facts has no zh_tw field; product_name_zh is mostly Traditional on Taiwanese labels
+      [['en', 'en'], ['de', 'de'], ['fr', 'fr'], ['it', 'it'], ['es', 'es'], ['pt', 'pt'], ['vi', 'vi'], ['zh-TW', 'zh']]
+        .map(([l, off]) => [l, String(p[`product_name_${off}`] ?? '').trim().slice(0, 200)])
         .filter(([, v]) => v),
     ),
     brand: brand?.slice(0, 120) ?? null,

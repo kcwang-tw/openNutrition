@@ -66,6 +66,14 @@ describe('catalogue search', () => {
     expect(oats).toEqual(expect.arrayContaining(['Haferflocken', 'Oats, rolled']))
     expect(oats[0]).toBe('Haferflocken') // the German record wins
   })
+  it('a Chinese search finds the English record and a Chinese label name', async () => {
+    await upsertFoods(h.db, [base({ source: 'off', sourceId: '4710000000001', name: 'Oat flakes', names: { 'zh-TW': '即食燕麥片' }, license: 'ODbL-1.0', attribution: 'OFF' })])
+    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    expect(await names('雞胸肉')).toContain('Chicken, breast, skinless, raw')
+    expect(await names('燕麥')).toEqual(expect.arrayContaining(['Oat flakes', 'Oats, rolled']))
+    // no spaces between words: "即食燕麥" is "即食" + "燕麥", both must be there
+    expect(await names('即食燕麥')).toEqual(['Oat flakes'])
+  })
   it('lists the plain food before dried or powdered variants unless asked for', async () => {
     await upsertFoods(h.db, [base({ sourceId: 'egg-d', name: 'Egg, whole, dried' }), base({ sourceId: 'egg-r', name: 'Egg, whole, raw, fresh' })])
     const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)

@@ -6,11 +6,12 @@ import it from './it'
 import es from './es'
 import pt from './pt'
 import vi from './vi'
+import zhTW from './zh-TW'
 import { LOCALE_IDS, LOCALE_NAMES, type Locale } from './locales'
 
 export type { Locale }
 export const LOCALES: { id: Locale; name: string }[] = LOCALE_IDS.map((id) => ({ id, name: LOCALE_NAMES[id] }))
-const dicts: Record<Locale, Record<MessageKey, string>> = { en, de, fr, it, es, pt, vi }
+const dicts: Record<Locale, Record<MessageKey, string>> = { en, de, fr, it, es, pt, vi, 'zh-TW': zhTW }
 
 export type T = (key: MessageKey, vars?: Record<string, string | number>) => string
 
