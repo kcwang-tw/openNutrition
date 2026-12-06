@@ -1,45 +1,58 @@
-# 讓台灣人能用照片辨識：食物資料計畫
+# Photo recognition that works for Taiwanese meals: a food data plan
 
-2026-12-06 用照片測試一餐晚餐（白飯、青蔥炒肉片、炒青花菜、紅燒油豆腐）時發現的問題，以及接下來的做法。
+Problems found on 2026-12-06 while testing a photo of one dinner (white rice, stir-fried pork slices with
+scallion, stir-fried broccoli, braised fried tofu), and what to do next.
 
-## 現況
+## Current state
 
-- 目錄只有 USDA Foundation、Open Food Facts、瑞士資料庫（`FoodSource = 'usda' | 'off' | 'swiss' | 'user'`）。
-  USDA Foundation 只有幾百筆，大多是生的原料，**沒有熟白飯**，也沒有台灣家常菜。
-- AI 用英文名稱和 `searchTerms` 到目錄比對（`src/modules/ai/service.ts` 的 `matchCandidate`），
-  prompt 要求組合菜只列一筆，而且不准 AI 給營養值（`src/modules/ai/schema.ts`）。
-  所以青蔥炒肉片、紅燒油豆腐這類菜只會顯示「沒有符合的項目」。
-- 已修正：白飯配到生米（200 g 算成 740 kcal，熟飯約 260）、「white」配到白葡萄柚汁。
-  分支 `feat/photo-match-cooked`，上游 PR DuarteSantos8/openNutrition#40。
-  修正後，目錄裡沒有熟白飯時，白飯會顯示「沒有符合的項目」。
+- The catalogue only has USDA Foundation, Open Food Facts and the Swiss database
+  (`FoodSource = 'usda' | 'off' | 'swiss' | 'user'`). USDA Foundation has only a few hundred foods, mostly raw
+  ingredients, with **no cooked white rice** and no Taiwanese home cooking.
+- The AI matches against the catalogue by English name and `searchTerms` (`matchCandidate` in
+  `src/modules/ai/service.ts`). The prompt asks for a composite dish as a single item and forbids the AI from
+  giving nutrient values (`src/modules/ai/schema.ts`). So dishes like stir-fried pork with scallion or braised
+  fried tofu only show "no match".
+- Fixed: white rice matched dry rice (200 g counted as 740 kcal, cooked rice is about 260), and "white" matched
+  white grapefruit juice. Branch `feat/photo-match-cooked`, upstream PR DuarteSantos8/openNutrition#40. After the
+  fix, white rice shows "no match" when the catalogue has no cooked white rice.
 
-## 下一步（照順序）
+## Next steps (in order)
 
-### 1. 匯入衛福部食藥署「食品營養成分資料庫」（最優先）
+### 1. Import the Taiwan FDA Food Nutrient Database (top priority)
 
-- 新增 `tfda` 來源：要改 `FoodSource`、加 migration，在 `scripts/import/` 新增匯入腳本。
-  做法可以參考瑞士資料庫（`scripts/import/swiss-names.ts`，把多語名稱寫進 `foods.names` jsonb）。
-- 中文名稱寫進 `names['zh-TW']`，英文名稱放 `name`，讓 AI 用英文名稱比對時也能找到。
-  中文搜尋已經有 `src/modules/foods/terms-zh.ts`（在 `feat/i18n-zh-tw`）。
-- 開工前要確認：資料集最新版的下載位置與格式、授權條款（政府資料開放授權條款）
-  要求的標示方式，以及 `attribution` / `license` 欄位要填什麼。
-- 上游收不收還不確定，依照 memory 的決定，先在上游開 Discussion 詢問。上游不收，就改成
-  fork 專用分支（見 `docs/FORK.md`）。
-- 驗收：照片裡的白飯能配到食藥署的熟白飯，油豆腐、豬肉片這類食材能配到對應項目。
+Status: importer done on `feat/tfda-import`, not yet imported into a real database. Asked upstream in
+Discussion #42 whether they would take it.
 
-### 2. 組合菜拆成食材
+- Add a `tfda` source: change `FoodSource`, add a migration, add an import script under `scripts/import/`.
+  The Swiss database is a model (`scripts/import/swiss-names.ts` writes multilingual names into the
+  `foods.names` jsonb).
+- Write the Chinese name to `names['zh-TW']` and the English name to `name`, so the AI's English-name match
+  finds it too. Chinese search already exists in `src/modules/foods/terms-zh.ts` (on `feat/i18n-zh-tw`).
+- Before starting, confirm: where and in what format the latest dataset is published, the attribution the
+  licence (Open Government Data License) requires, and what goes into the `attribution` / `license` fields.
+- Whether upstream will take it is uncertain; as decided, ask upstream in a Discussion first. If upstream
+  declines, make it a fork-only branch (see `docs/FORK.md`).
+- Acceptance: white rice in a photo matches the TFDA cooked white rice; ingredients like fried tofu and pork
+  slices match their entries.
 
-- 找不到符合的項目時，請 AI 把菜拆成食材和估計重量，例如青蔥炒肉片拆成豬肉片 60 g、
-  青蔥 15 g、油 8 g，再逐項比對。畫面上把它們放在同一道菜底下。
-- 要改 `schema.ts` 的 prompt 與 JSON schema、`matchCandidate` 的呼叫端和確認畫面。
-- 建立在第 1 項之上：食材要能配得到，拆開才有意義。
+### 2. Split composite dishes into ingredients
 
-### 3. 記住使用者的修正
+Status: design on `feat/dish-ingredients`.
 
-- 使用者把「紅燒油豆腐」配到某個食物或自訂食物之後就記下來，下次分析時優先建議。
+- When nothing matches, ask the AI to split the dish into ingredients with estimated weights, for example
+  stir-fried pork with scallion into pork slices 60 g, scallion 15 g, oil 8 g, then match each one. Show them
+  together under the same dish on screen.
+- Changes: the prompt and JSON schema in `schema.ts`, the callers of `matchCandidate`, and the confirm screen.
+- Builds on item 1: splitting only helps if the ingredients can be matched.
 
-### 可選
+### 3. Remember the user's corrections
 
-- 匯入 USDA FNDDS 或 SR Legacy：公有領域資料，有熟米飯、熟麵和許多混合菜，可以和食藥署資料互補。
-- 找不到符合項目時，讓 AI 給一個標明「AI 估計」的熱量。這違反上游不讓 AI 給營養值的原則，
-  只適合放在 fork 專用分支。
+- Once the user matches "braised fried tofu" to a food or a custom food, remember it and suggest it first in
+  the next analysis.
+
+### Optional
+
+- Import USDA FNDDS or SR Legacy: public domain, with cooked rice, cooked noodles and many mixed dishes;
+  complements the TFDA data.
+- When nothing matches, let the AI give a calorie value labelled "AI estimate". This breaks upstream's rule that
+  the AI never gives nutrient values, so it only fits a fork-only branch.

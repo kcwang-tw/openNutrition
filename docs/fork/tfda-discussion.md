@@ -1,6 +1,7 @@
-# Draft: upstream Discussion (Ideas) for the TFDA import
+# Upstream Discussion (Ideas) for the TFDA import
 
-Not posted yet. Category: Ideas. Title and body below.
+Posted on 2026-12-06 as https://github.com/DuarteSantos8/openNutrition/discussions/42 (category: Ideas).
+Title and body below. The Chinese terms are the dataset's own names.
 
 ---
 

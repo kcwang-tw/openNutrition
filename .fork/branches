@@ -1,5 +1,5 @@
-# 要合進 tw 部署分支、還沒被上游合併的功能分支，一行一個，依合併順序排列。
-# 「分支 底層分支」表示疊在前面某個功能分支上（例如要用到 zh-TW.ts 的 fork 專用功能）。
+# Feature branches to merge into the tw deploy branch that upstream has not merged yet, one per line, in merge order.
+# "branch base" means the branch is stacked on an earlier feature branch (for example a fork-only feature that needs zh-TW.ts).
 feat/i18n-zh-tw
 feat/photo-context feat/i18n-zh-tw
 feat/photo-match-cooked
