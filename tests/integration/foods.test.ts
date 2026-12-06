@@ -66,6 +66,14 @@ describe('catalogue search', () => {
     expect(oats).toEqual(expect.arrayContaining(['Haferflocken', 'Oats, rolled']))
     expect(oats[0]).toBe('Haferflocken') // the German record wins
   })
+  it('a Chinese search finds the English record and a Chinese label name', async () => {
+    await upsertFoods(h.db, [base({ source: 'off', sourceId: '4710000000001', name: 'Oat flakes', names: { 'zh-TW': '即食燕麥片' }, license: 'ODbL-1.0', attribution: 'OFF' })])
+    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    expect(await names('雞胸肉')).toContain('Chicken, breast, skinless, raw')
+    expect(await names('燕麥')).toEqual(expect.arrayContaining(['Oat flakes', 'Oats, rolled']))
+    // no spaces between words: "即食燕麥" is "即食" + "燕麥", both must be there
+    expect(await names('即食燕麥')).toEqual(['Oat flakes'])
+  })
   it('lists the plain food before dried or powdered variants unless asked for', async () => {
     await upsertFoods(h.db, [base({ sourceId: 'egg-d', name: 'Egg, whole, dried' }), base({ sourceId: 'egg-r', name: 'Egg, whole, raw, fresh' })])
     const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
@@ -315,5 +323,27 @@ describe('searching in other languages', () => {
     expect(await find('dau hu non')).toContain('Đậu hũ non Đồng Nai'.normalize('NFD'))
     const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['vi-legacy']))
     expect(row.s.startsWith('dau hu non dong nai ')).toBe(true) // folded first, so the 2,000 cap trims the old key
+  })
+  it('migration 0019 gives a Chinese-named record stored with the old key its Han characters', async () => {
+    const find = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'zh-TW')).items.map((f) => f.sourceId)
+    // stored before Han was kept: the old key had only the Latin part of the record
+    await upsertFoods(h.db, [base({ sourceId: 'zh-legacy', name: 'Pork floss', names: { 'zh-TW': '豬肉鬆' }, nutrients: { energy: 400 } })])
+    await upsertFoods(h.db, [base({ sourceId: 'zh-legacy-only', name: '鹹酥雞', nutrients: { energy: 300 } })])
+    await h.db.update(foods).set({ searchText: 'pork floss' }).where(inArray(foods.sourceId, ['zh-legacy']))
+    await h.db.update(foods).set({ searchText: '' }).where(inArray(foods.sourceId, ['zh-legacy-only']))
+    // a record written with the new key already, and one without Han, are left as they are
+    await upsertFoods(h.db, [base({ sourceId: 'zh-new', name: '肉鬆蛋餅', nutrients: { energy: 250 } })])
+    await upsertFoods(h.db, [base({ sourceId: 'zh-latin', name: 'Đậu phụ', nutrients: { energy: 80 } })])
+    await h.db.update(foods).set({ searchText: 'au phu' }).where(inArray(foods.sourceId, ['zh-latin']))
+    const [before] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-new']))
+    await runMigration(h.db, '0019_search_text_han.sql')
+    expect(await find('肉鬆')).toEqual(expect.arrayContaining(['zh-legacy', 'zh-new']))
+    expect(await find('鹹酥雞')).toContain('zh-legacy-only')
+    const rows = await h.db.select({ id: foods.sourceId, s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-legacy', 'zh-legacy-only', 'zh-new', 'zh-latin']))
+    const by = Object.fromEntries(rows.map((r) => [r.id, r.s]))
+    expect(by['zh-legacy']).toBe('pork floss 豬肉鬆 pork floss') // the new key first, so the 2,000 cap trims the old one
+    expect(by['zh-legacy-only']).toBe('鹹酥雞')
+    expect(by['zh-new']).toBe(before.s)
+    expect(by['zh-latin']).toBe('au phu')
   })
 })

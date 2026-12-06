@@ -14,7 +14,8 @@ const SAYS_RAW = /\b(raw|dry|dried|uncooked|roh|trocken|ungekocht)\b/i
 /** `plate`: the line describes food as eaten (describe your meal), not a recipe ingredient. */
 export async function matchLine(db: Db, userId: string, line: string, opts: { plate?: boolean; locale?: string } = {}) {
   const p = parseIngredientLine(line)
-  const find = async (q: string) => (q.length >= 2 ? (await searchFoods(db, userId, { q, page: 1, pageSize: 1, complete: false } as SearchInput, opts.locale)).items[0] : undefined)
+  // one Chinese character is a whole word (蛋, 飯, 茶); one Latin letter is not
+  const find = async (q: string) => (q.length >= 2 || /[\u4e00-\u9fff]/.test(q) ? (await searchFoods(db, userId, { q, page: 1, pageSize: 1, complete: false } as SearchInput, opts.locale)).items[0] : undefined)
   const cookedFirst = opts.plate && EATEN_COOKED.test(p.food) && !SAYS_RAW.test(line)
   const hit = (cookedFirst ? await find(`${p.food} cooked`) : undefined) ?? (await find(p.food))
   let amount: number | null = null
@@ -40,7 +41,8 @@ export async function matchLine(db: Db, userId: string, line: string, opts: { pl
 
 /** "2 eggs, a banana and 200 g skyr" -> ["2 eggs", "a banana", "200 g skyr"] (and the same words in the other app languages). */
 // "com" is Portuguese for "with" but also unaccented Vietnamese "cơm" (rice), so Vietnamese gets its own list
-const SEPARATOR = /\n|;|,(?!\d)|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|và|với|\+|&)\s+/i
+// Chinese: the list marks 、，； and 跟 / 還有 / 以及 / 和 (not the 和 of 和牛, wagyu), no spaces needed
+const SEPARATOR = /\n|;|,(?!\d)|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|và|với|\+|&)\s+|[、，；。]|\s*(?:還有|以及|跟|和(?!牛))\s*/i
 const SEPARATOR_VI = /\n|;|,(?!\d)|\s+(?:and|with|plus|và|với|\+|&)\s+/i
 export function splitMeal(text: string, locale?: string): string[] {
   return text

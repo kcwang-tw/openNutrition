@@ -190,3 +190,12 @@ describe('search keys of supplements stored before the đ fold', () => {
     expect(r.json.items.map((x: { id: string }) => x.id)).toContain(wheyId)
   })
 })
+
+describe('search keys of supplements stored before Han characters were kept', () => {
+  it('migration 0019 repairs them, so "魚油" finds a supplement named in Chinese', async () => {
+    await h.db.update(supplements).set({ name: '魚油 Omega 3', searchText: 'omega 3' }).where(eq(supplements.id, wheyId))
+    await runMigration(h.db, '0019_search_text_han.sql')
+    const r = await call(search, 'GET', `/api/v1/supplements?q=${encodeURIComponent('魚油')}`, { cookie: alice.cookie })
+    expect(r.json.items.map((x: { id: string }) => x.id)).toContain(wheyId)
+  })
+})

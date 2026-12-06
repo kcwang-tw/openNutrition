@@ -13,6 +13,7 @@ import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
 import { englishFor, vietnameseTokens } from './terms'
+import { splitChinese } from './terms-zh'
 import { dedupeKey, searchKey } from './text'
 
 export type Food = typeof foods.$inferSelect
@@ -219,7 +220,8 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   let order: SQL[]
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
-    const words = key.split(' ').filter((t) => t.length > 0)
+    // Chinese has no spaces between words: "燕麥牛奶" is searched as "燕麥" and "牛奶"
+    const words = key.split(' ').filter((t) => t.length > 0).flatMap(splitChinese)
     const stop = locale === 'vi' ? STOPWORDS_VI : STOPWORDS
     const content = words.filter((t) => !stop.has(t))
     const picked = content.length ? content : words

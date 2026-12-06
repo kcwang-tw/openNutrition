@@ -40,6 +40,24 @@ describe('recipe pages', () => {
     expect(parseIngredientLine('trái cây')).toMatchObject({ amount: null, food: 'trái cây' })
     expect(parseIngredientLine('quả trứng')).toMatchObject({ amount: null, food: 'quả trứng' })
   })
+  it('reads Chinese amounts written without spaces, with number and counting words', () => {
+    expect(parseIngredientLine('200克雞胸肉')).toMatchObject({ amount: 200, unit: 'g', food: '雞胸肉' })
+    expect(parseIngredientLine('三十公克燕麥')).toMatchObject({ amount: 30, unit: 'g', food: '燕麥' })
+    expect(parseIngredientLine('300 毫升鮮奶')).toMatchObject({ amount: 300, unit: 'ml', food: '鮮奶' })
+    expect(parseIngredientLine('兩顆蛋')).toMatchObject({ amount: 2, unit: null, food: '蛋' })
+    expect(parseIngredientLine('十二顆杏仁')).toMatchObject({ amount: 12, unit: null, food: '杏仁' })
+    expect(parseIngredientLine('半碗白飯')).toMatchObject({ amount: 0.5, unit: null, food: '白飯' })
+    expect(parseIngredientLine('一個半貝果')).toMatchObject({ amount: 1.5, unit: null, food: '貝果' })
+    expect(parseIngredientLine('1 大匙花生醬')).toMatchObject({ amount: 1, unit: 'tbsp', food: '花生醬' })
+    // a number word that is part of a name is not an amount
+    expect(parseIngredientLine('三明治')).toMatchObject({ amount: null, food: '三明治' })
+    expect(parseIngredientLine('四季豆')).toMatchObject({ amount: null, food: '四季豆' })
+    // long runs of whitespace and line separators do not make the pattern backtrack for long
+    const t0 = Date.now()
+    parseIngredientLine('1' + ' '.repeat(50_000) + '蛋\u2028' + ' '.repeat(50_000) + '!')
+    expect(Date.now() - t0).toBeLessThan(200)
+    expect(parseIngredientLine('2   顆\t蛋')).toMatchObject({ amount: 2, food: '蛋' })
+  })
 })
 
 describe('public fetch guard', () => {

@@ -9,7 +9,8 @@ export function searchKey(...parts: (string | null | undefined)[]): string {
     .replace(/ß/g, 'ss')
     // đ has no accent to strip under NFD, so it would be dropped as punctuation ("đậu" -> " au")
     .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9%.,+ ]+/g, ' ')
+    // Chinese characters stay: they have no accents to strip, and without them a Chinese name had no search text
+    .replace(/[^a-z0-9%.,+ \u3005\u3400-\u4dbf\u4e00-\u9fff]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }

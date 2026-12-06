@@ -83,8 +83,35 @@ const VI_UNITS: [RegExp, string][] = [
 const VI_CLASSIFIER = /^(?:quả|trái(?!\s+cây)|cái|con|miếng|lát|củ(?!\s+(?:cải|sen|đậu|kiệu|hành|dền|năng|từ))|hộp|gói|lon|chai|tô|bát|chén|đĩa|suất|phần|cuốn|ổ|viên|bịch|nắm|khúc)\s+/i
 const NOISE = /\b(to taste|nach belieben|optional|for serving|zum servieren|finely|fein|chopped|gehackt|diced|gewürfelt|sliced|geschnitten|minced|fresh|frisch|large|gross|small|klein|medium|mittel|about|etwa|ca\.?|of)\b/gi
 
+// Chinese amounts: "200克雞胸肉", "兩顆蛋", "半碗白飯", "1 杯 豆漿". Written without spaces and with
+// number words and counting words (顆, 根, 碗 …), so the line is rewritten into the form below first:
+// "200 g 雞胸肉", "2 蛋", "0.5 白飯". A counting word means the food's own piece or portion; a number
+// word needs one (or a unit) to count as an amount.
+const ZH_DIGIT: Record<string, number> = { 零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
+const ZH_UNIT: [RegExp, string][] = [[/^(公克|克)$/, 'g'], [/^(公斤|千克)$/, 'kg'], [/^(毫升|cc|c\.c\.)$/i, 'ml'], [/^公升$/, 'l'], [/^(大匙|湯匙)$/, 'tbsp'], [/^(小匙|茶匙)$/, 'tsp']]
+const ZH_LINE = /^(\d+(?:\.\d+)?|半|[零一二兩三四五六七八九十]+) ?(公克|克|公斤|千克|毫升|c\.c\.|cc|公升|大匙|湯匙|小匙|茶匙)? ?(顆|個|根|片|條|塊|隻|份|碗|盒|罐|瓶|包|粒|杯|盤|串|把)?(半)? ?(?:的 ?)?([\s\S]+)$/i
+
+function zhNumber(w: string): number {
+  if (/^\d/.test(w)) return Number(w)
+  if (w === '半') return 0.5
+  const ten = w.indexOf('十')
+  if (ten < 0) return ZH_DIGIT[w] ?? 1
+  return (ten === 0 ? 1 : (ZH_DIGIT[w[0]] ?? 1)) * 10 + (ZH_DIGIT[w.slice(ten + 1)] ?? 0)
+}
+
+/** "一個半貝果" -> "1.5 貝果"; a line that is not a Chinese amount comes back unchanged. */
+function fromChinese(line: string): string {
+  // whitespace folded to single spaces and the line capped first, so the pattern cannot backtrack for long
+  const m = ZH_LINE.exec(line.replace(/\s+/g, ' ').trim().slice(0, 200))
+  if (!m || !/[\u4e00-\u9fff]/.test(m[5])) return line
+  // a number word on its own is part of a name: 三明治 (sandwich), 五穀米, 四季豆
+  if (!/^\d/.test(m[1]) && !m[2] && !m[3]) return line
+  const unit = m[2] ? ZH_UNIT.find(([re]) => re.test(m[2]))?.[1] : undefined
+  return [zhNumber(m[1]) + (m[4] ? 0.5 : 0), unit, m[5].trim()].filter((x) => x !== undefined).join(' ')
+}
+
 export function parseIngredientLine(line: string): ParsedLine {
-  let s = line.replace(/\([^)]*\)/g, ' ').replace(/,(\s.*)?$/, '').trim() // "0,5 kg" keeps its decimal comma
+  let s = (/[\u4e00-\u9fff]/.test(line) ? fromChinese(line) : line).replace(/\([^)]*\)/g, ' ').replace(/,(\s.*)?$/, '').trim() // "0,5 kg" keeps its decimal comma
   for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
   // "a banana", "two eggs", "zwei Eier": number words count too
   const words = /^(a|an|one|ein|eine|einen|two|zwei|three|drei|four|vier|five|fünf|half|halbe?n?|un|une|deux|trois|uno|una|due|tre|dos|tres|três|um|uma|dois|duas|mezzo|mezza|medio|media|meio|meia|demi|demie|một|hai|nửa)\s+/i.exec(s)

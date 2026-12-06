@@ -39,6 +39,8 @@ describe('describe your meal', () => {
     expect(splitMeal('frango com arroz', 'pt')).toEqual(['frango', 'arroz'])
     expect(splitMeal('thit kho com trung', 'vi')).toEqual(['thit kho com trung'])
     expect(splitMeal('cơm tấm với trứng', 'vi')).toEqual(['cơm tấm', 'trứng'])
+    expect(splitMeal('兩顆蛋、一根香蕉和200克希臘優格')).toEqual(['兩顆蛋', '一根香蕉', '200克希臘優格'])
+    expect(splitMeal('和牛漢堡跟薯條')).toEqual(['和牛漢堡', '薯條'])
   })
   it('matches each part to a food with an amount it understands', async () => {
     const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' } })
@@ -48,6 +50,14 @@ describe('describe your meal', () => {
     expect(banana).toMatchObject({ food: { name: 'Bananas, ripe and slightly ripe, raw' }, amount: 1, unit: 'serving:p2' })
     expect(yogurt).toMatchObject({ food: { name: 'Yogurt, Greek, plain, nonfat' }, amount: 200, unit: 'g' })
     expect(rock.food).toBeNull()
+  })
+  it('reads a meal described in Chinese, without spaces', async () => {
+    const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '兩顆蛋、一根香蕉和200克希臘優格' } })
+    expect(r.status).toBe(200)
+    const [eggs, banana, yogurt] = r.json.items
+    expect(eggs).toMatchObject({ food: { name: 'Egg, whole, raw' }, amount: 2, unit: 'serving:p1' })
+    expect(banana).toMatchObject({ food: { name: 'Bananas, ripe and slightly ripe, raw' }, amount: 1, unit: 'serving:p2' })
+    expect(yogurt).toMatchObject({ food: { name: 'Yogurt, Greek, plain, nonfat' }, amount: 200, unit: 'g' })
   })
   it('with the AI: the model names foods and amounts, the catalogue gives the nutrients, and what it lacks keeps the model\'s estimate', async () => {
     const before = process.env.AI_PROVIDER
