@@ -17,7 +17,7 @@ import { foodDto, searchFoods, type Food } from '../foods/service'
 import { processMealPhoto } from './image'
 import { AI_ERROR_STATUS, AiProviderError, providerFor } from './providers'
 import { loadAiConfig } from './settings'
-import { parseAnalysis, type AiCandidate } from './schema'
+import { analysisJsonSchema, parseAnalysis, promptFor, type AiCandidate } from './schema'
 
 export type Analysis = typeof aiAnalyses.$inferSelect
 
@@ -189,7 +189,7 @@ function dedupe(foods: AiCandidate[]): AiCandidate[] {
  * finished analysis comes back directly; a slow (local) model answers later and the client
  * polls `GET /api/v1/ai/analyses/{id}`, which shows status "pending" until then.
  */
-export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: { wait?: number; onLate?: (a: Analysis) => void } = {}) {
+export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: { wait?: number; onLate?: (a: Analysis) => void; context?: string } = {}) {
   const provider = providerFor((await loadAiConfig(db)).cfg, user.id)
   if (!provider) throw new HttpError(503, 'ai_disabled', 'Photo analysis is not set up on this server. Add the foods manually.')
   if (provider.thirdParty && !user.settings.aiPhotoConsent)
@@ -216,7 +216,9 @@ export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: {
   const job = (async () => {
     let parsed
     try {
-      parsed = parseAnalysis(await provider.analyze(jpeg.toString('base64'), signal, user.locale))
+      // a note from the user ("shared by three") travels in the prompt only; it is not stored
+      const task = opts.context ? { kind: 'photo' as const, prompt: promptFor(user.locale, opts.context), schema: analysisJsonSchema } : undefined
+      parsed = parseAnalysis(await provider.analyze(jpeg.toString('base64'), signal, user.locale, task))
     } catch (e) {
       const message = e instanceof AiProviderError ? e.message : (e as Error).message
       const code = e instanceof AiProviderError ? `ai_${e.kind}` : 'ai_bad_response'
