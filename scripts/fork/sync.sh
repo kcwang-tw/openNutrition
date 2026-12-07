@@ -105,7 +105,7 @@ done
 if (( run_tests )); then
   echo "== Checking tw"
   if [[ ! -d node_modules || -z "$prev_tw" ]] || ! git diff --quiet "$prev_tw" HEAD -- package-lock.json; then npm ci --no-audit --no-fund; fi
-  [[ -f src/i18n/zh-TW.ts ]] && npx tsx scripts/fork/missing-keys.ts
+  [[ -f src/i18n/zh-Hant.ts ]] && npx tsx scripts/fork/missing-keys.ts
   npm run typecheck
   npm test
 fi
