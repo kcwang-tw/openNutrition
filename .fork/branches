@@ -1,4 +1,4 @@
 # Feature branches to merge into the tw deploy branch that upstream has not merged yet, one per line, in merge order.
-# "branch base" means the branch is stacked on an earlier feature branch (for example a fork-only feature that needs zh-TW.ts).
+# "branch base" means the branch is stacked on an earlier feature branch (for example a fork-only feature that needs zh-Hant.ts).
 feat/i18n-zh-tw
 feat/photo-context feat/i18n-zh-tw
