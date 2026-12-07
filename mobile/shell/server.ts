@@ -75,16 +75,16 @@ export function isOpenNutritionManifest(body: unknown): boolean {
   return !!b && [b.name, b.short_name].some((v) => typeof v === 'string' && /opennutrition/i.test(v))
 }
 
-export const LOCALES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi', 'zh-TW'] as const
+export const LOCALES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi', 'zh-Hant'] as const
 export type Locale = (typeof LOCALES)[number]
 
 /** The first of the phone's languages the picker speaks, English otherwise. */
 export function pickLocale(languages: readonly string[]): Locale {
   for (const l of languages) {
     const tag = l.toLowerCase()
-    // Chinese by script: Traditional (zh-TW, zh-HK, zh-Hant) is spoken, Simplified falls through
+    // Chinese by script: Traditional (zh-Hant, zh-HK, zh-Hant) is spoken, Simplified falls through
     if (tag.startsWith('zh')) {
-      if (/^zh-(tw|hk|mo|hant)\b/.test(tag)) return 'zh-TW'
+      if (/^zh-(tw|hk|mo|hant)\b/.test(tag)) return 'zh-Hant'
       continue
     }
     const base = tag.split('-')[0] as Locale
@@ -337,7 +337,7 @@ const PACKS: Record<Locale, Pack> = {
     localNote: 'Nhật ký của bạn nằm trên điện thoại này, không cần máy chủ.',
     otherLabel: 'Máy chủ khác',
   },
-  'zh-TW': {
+  'zh-Hant': {
     title: '連線到你的伺服器',
     lead: 'openNutrition 把你的飲食日記存在你自己的伺服器上。輸入伺服器網址來登入。',
     label: '伺服器網址',

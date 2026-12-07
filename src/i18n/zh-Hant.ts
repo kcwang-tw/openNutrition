@@ -1,4 +1,4 @@
-// 正體中文（台灣）。en.ts 的每個 key 都要在這裡（compiler 會檢查）。用語對齊 openGym 的 zh-TW。
+// 正體中文（台灣）。en.ts 的每個 key 都要在這裡（compiler 會檢查）。用語對齊 openGym 的 zh-Hant。
 import type { MessageKey } from './en'
 
 const zhTW: Record<MessageKey, string> = {
@@ -36,7 +36,7 @@ const zhTW: Record<MessageKey, string> = {
   'common.unknown': '未知',
   'common.of': '/',
   'common.servings': '份',
-  'meta.locale': 'zh-TW',
+  'meta.locale': 'zh-Hant',
   'manifest.description': '自架的營養、補充品與體重追蹤。',
   'manifest.addFood': '新增食物',
   'manifest.scan': '掃描條碼',

@@ -67,7 +67,7 @@ describe('catalogue search', () => {
     expect(oats[0]).toBe('Haferflocken') // the German record wins
   })
   it('a Chinese search finds the English record and a Chinese label name', async () => {
-    await upsertFoods(h.db, [base({ source: 'off', sourceId: '4710000000001', name: 'Oat flakes', names: { 'zh-TW': '即食燕麥片' }, license: 'ODbL-1.0', attribution: 'OFF' })])
+    await upsertFoods(h.db, [base({ source: 'off', sourceId: '4710000000001', name: 'Oat flakes', names: { 'zh-Hant': '即食燕麥片' }, license: 'ODbL-1.0', attribution: 'OFF' })])
     const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
     expect(await names('雞胸肉')).toContain('Chicken, breast, skinless, raw')
     expect(await names('燕麥')).toEqual(expect.arrayContaining(['Oat flakes', 'Oats, rolled']))
@@ -325,9 +325,9 @@ describe('searching in other languages', () => {
     expect(row.s.startsWith('dau hu non dong nai ')).toBe(true) // folded first, so the 2,000 cap trims the old key
   })
   it('migration 0019 gives a Chinese-named record stored with the old key its Han characters', async () => {
-    const find = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'zh-TW')).items.map((f) => f.sourceId)
+    const find = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'zh-Hant')).items.map((f) => f.sourceId)
     // stored before Han was kept: the old key had only the Latin part of the record
-    await upsertFoods(h.db, [base({ sourceId: 'zh-legacy', name: 'Pork floss', names: { 'zh-TW': '豬肉鬆' }, nutrients: { energy: 400 } })])
+    await upsertFoods(h.db, [base({ sourceId: 'zh-legacy', name: 'Pork floss', names: { 'zh-Hant': '豬肉鬆' }, nutrients: { energy: 400 } })])
     await upsertFoods(h.db, [base({ sourceId: 'zh-legacy-only', name: '鹹酥雞', nutrients: { energy: 300 } })])
     await h.db.update(foods).set({ searchText: 'pork floss' }).where(inArray(foods.sourceId, ['zh-legacy']))
     await h.db.update(foods).set({ searchText: '' }).where(inArray(foods.sourceId, ['zh-legacy-only']))
