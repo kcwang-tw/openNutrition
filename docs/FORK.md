@@ -7,7 +7,7 @@ This document lives only on the `fork/base` branch and is never sent upstream. U
 ## Principle
 
 **Whatever can go upstream goes upstream, as soon as possible.** Upstream's CONTRIBUTING requires new strings
-to be added to every locale file, so once zh-TW is merged the author fills it in along with each new string.
+to be added to every locale file, so once zh-Hant is merged the author fills it in along with each new string.
 The fewer changes the fork keeps to itself, the easier syncing gets.
 
 ## Branches
@@ -41,7 +41,7 @@ The script does the following, touching local branches only and never pushing:
 
 ### Upstream added English strings
 
-`typecheck` fails because `zh-TW.ts` lacks the keys. `missing-keys.ts` prints the missing keys with their
+`typecheck` fails because `zh-Hant.ts` lacks the keys. `missing-keys.ts` prints the missing keys with their
 English text; translate them, add them to the feature branch (or to a new PR once the PR is merged), and run
 the script again.
 
@@ -84,7 +84,7 @@ The Docker image runs database migrations on start (`AUTO_MIGRATE=true`), and th
 
 ### Branches stacked on another feature branch
 
-When a branch needs a file that is not upstream yet, such as `zh-TW.ts` (for example the Chinese strings in
+When a branch needs a file that is not upstream yet, such as `zh-Hant.ts` (for example the Chinese strings in
 `feat/photo-context`), cut it from that feature branch and write it in `.fork/branches` as two columns, with the
 base branch listed first:
 
