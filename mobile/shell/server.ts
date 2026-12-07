@@ -336,6 +336,7 @@ const PACKS: Record<Locale, Pack> = {
     found: '{host} là một máy chủ openNutrition.',
     localNote: 'Nhật ký của bạn nằm trên điện thoại này, không cần máy chủ.',
     otherLabel: 'Máy chủ khác',
+  },
   'zh-TW': {
     title: '連線到你的伺服器',
     lead: 'openNutrition 把你的飲食日記存在你自己的伺服器上。輸入伺服器網址來登入。',
