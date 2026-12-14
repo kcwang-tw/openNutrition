@@ -7,7 +7,8 @@ This document lives only on the `fork/base` branch and is never sent upstream. U
 ## Principle
 
 **Whatever can go upstream goes upstream, as soon as possible.** Upstream's CONTRIBUTING requires new strings
-to be added to every locale file, so once zh-Hant is merged the author fills it in along with each new string.
+to be added to every locale file, and zh-Hant has been upstream since v0.3.2 (PR #49), so new strings arrive
+there already translated.
 The fewer changes the fork keeps to itself, the easier syncing gets.
 
 ## Branches
@@ -41,9 +42,9 @@ The script does the following, touching local branches only and never pushing:
 
 ### Upstream added English strings
 
-`typecheck` fails because `zh-Hant.ts` lacks the keys. `missing-keys.ts` prints the missing keys with their
-English text; translate them, add them to the feature branch (or to a new PR once the PR is merged), and run
-the script again.
+Upstream fills in `zh-Hant.ts` itself, so this should only happen when a feature branch adds strings. `typecheck`
+then fails because `zh-Hant.ts` lacks the keys. `missing-keys.ts` prints the missing keys with their English text;
+translate them, add them to the feature branch (or to a new PR if upstream missed them), and run the script again.
 
 ```bash
 npx tsx scripts/fork/missing-keys.ts
@@ -56,7 +57,7 @@ The files that conflict most often: `src/i18n/locales.ts`, `src/modules/foods/te
 separate `terms-zh.ts` to stay out of these files.
 
 ```bash
-git rebase upstream/main feat/i18n-zh-tw   # resolve, then git rebase --continue
+git rebase upstream/main feat/photo-context   # resolve, then git rebase --continue
 scripts/fork/sync.sh
 ```
 
@@ -65,7 +66,7 @@ scripts/fork/sync.sh
 Feature branches have been rebased, so push with `--force-with-lease` (check first, then run it yourself):
 
 ```bash
-git push --force-with-lease origin feat/i18n-zh-tw
+git push --force-with-lease origin feat/photo-context
 ```
 
 ## Updating the mac-mini
@@ -84,17 +85,17 @@ The Docker image runs database migrations on start (`AUTO_MIGRATE=true`), and th
 
 ### Branches stacked on another feature branch
 
-When a branch needs a file that is not upstream yet, such as `zh-Hant.ts` (for example the Chinese strings in
-`feat/photo-context`), cut it from that feature branch and write it in `.fork/branches` as two columns, with the
-base branch listed first:
+When a branch needs code from another feature branch that is not upstream yet, cut it from that feature branch and
+write it in `.fork/branches` as two columns, with the base branch listed first:
 
 ```
-feat/i18n-zh-tw
-feat/photo-context feat/i18n-zh-tw
+feat/<base>
+feat/<stacked> feat/<base>
 ```
+
+Once upstream merges the base branch, remove its line and the second column of the stacked one.
 
 The script rebases the base branch first, then uses `git rebase --onto` to move only the stacked branch's own
 commits onto the new base, so no old copies of the base's rewritten commits are left on the stacked branch.
 
-Things that belong only to this fork and are not meant for upstream (for example the Taiwan FDA data import, if
-upstream declines it) are committed directly on `fork/base`.
+Things that belong only to this fork and are not meant for upstream are committed directly on `fork/base`.

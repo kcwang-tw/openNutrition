@@ -3,7 +3,7 @@
 Problems found on 2026-12-06 while testing a photo of one dinner (white rice, stir-fried pork slices with
 scallion, stir-fried broccoli, braised fried tofu), and what to do next.
 
-## Current state
+## State on 2026-12-06
 
 - The catalogue only has USDA Foundation, Open Food Facts and the Swiss database
   (`FoodSource = 'usda' | 'off' | 'swiss' | 'user'`). USDA Foundation has only a few hundred foods, mostly raw
@@ -13,21 +13,21 @@ scallion, stir-fried broccoli, braised fried tofu), and what to do next.
   giving nutrient values (`src/modules/ai/schema.ts`). So dishes like stir-fried pork with scallion or braised
   fried tofu only show "no match".
 - Fixed: white rice matched dry rice (200 g counted as 740 kcal, cooked rice is about 260), and "white" matched
-  white grapefruit juice. Branch `feat/photo-match-cooked`, upstream PR DuarteSantos8/openNutrition#40. After the
+  white grapefruit juice. Upstream PR DuarteSantos8/openNutrition#40, released in v0.3.1. After the
   fix, white rice shows "no match" when the catalogue has no cooked white rice.
 
 ## Next steps (in order)
 
 ### 1. Import the Taiwan FDA Food Nutrient Database (top priority)
 
-Status: importer done on `feat/tfda-import`, not yet imported into a real database. Asked upstream in
-Discussion #42 whether they would take it.
+Status: the importer (`npm run import:tfda`) is upstream since v0.3.2 (Discussion #42, PR #48). The data is not yet
+imported into our own database. The points below are the original plan.
 
 - Add a `tfda` source: change `FoodSource`, add a migration, add an import script under `scripts/import/`.
   The Swiss database is a model (`scripts/import/swiss-names.ts` writes multilingual names into the
   `foods.names` jsonb).
 - Write the Chinese name to `names['zh-TW']` and the English name to `name`, so the AI's English-name match
-  finds it too. Chinese search already exists in `src/modules/foods/terms-zh.ts` (on `feat/i18n-zh-tw`).
+  finds it too. Chinese search already exists in `src/modules/foods/terms-zh.ts` (upstream since v0.3.2).
 - Before starting, confirm: where and in what format the latest dataset is published, the attribution the
   licence (Open Government Data License) requires, and what goes into the `attribution` / `license` fields.
 - Whether upstream will take it is uncertain; as decided, ask upstream in a Discussion first. If upstream
