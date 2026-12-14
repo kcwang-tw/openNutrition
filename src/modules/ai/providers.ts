@@ -30,7 +30,7 @@ export interface VisionProvider {
 }
 
 export interface VisionTask {
-  kind: 'label' | 'text'
+  kind: 'label' | 'text' | 'photo'
   prompt: string
   schema: object
 }

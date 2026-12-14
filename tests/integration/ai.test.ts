@@ -14,6 +14,7 @@ import { GET as day } from '@/app/api/v1/diary/[date]/route'
 import { PATCH as patchMe } from '@/app/api/v1/me/route'
 import { upsertFoods } from '@/modules/foods/service'
 import { aiAnalyses } from '@/db/schema'
+import { promptFor } from '@/modules/ai/schema'
 import { resetConfig } from '@/server/config'
 import { resetRateLimits } from '@/server/ratelimit'
 import type { NormalizedFood } from '@/modules/sources/types'
@@ -218,6 +219,40 @@ describe('slow providers', () => {
     expect(done.result.candidates.map((c: { name: string }) => c.name)).toEqual(['banana'])
     expect((await call(getAnalysis, 'GET', '/x', { cookie: bob.cookie, params: { id: done.id } })).status).toBe(404)
     setEnv({ AI_INLINE_WAIT_MS: undefined })
+  })
+
+  it('sends the note about the meal to the model with the photo, and not without one', async () => {
+    setEnv({ AI_PROVIDER: 'ollama' })
+    const answer = { isFood: true, foods: [{ name: 'banana', searchTerms: [], estimatedGrams: 40, portionDescription: null, confidence: 'high', notes: null }], uncertainties: [] }
+    const prompts: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
+      prompts.push(JSON.parse(String(init.body)).messages[0].content)
+      return new Response(JSON.stringify({ message: { content: JSON.stringify(answer) } }))
+    }))
+    const f = form(jpeg)
+    f.append('context', '  shared by three, I ate one share  ')
+    const r = await call(analyze, 'POST', '/x', { cookie: alice.cookie, body: f })
+    expect(r.status).toBe(201)
+    expect(prompts[0]).toContain('"""\nshared by three, I ate one share\n"""')
+    expect(prompts[0]).toContain('total visible ÷ N')
+    // the note is not kept with the analysis
+    expect(JSON.stringify(r.json.analysis)).not.toContain('shared by three')
+
+    const plain = await call(analyze, 'POST', '/x', { cookie: alice.cookie, body: form(jpeg) })
+    expect(plain.status).toBe(201)
+    expect(prompts[1]).toBe(promptFor('en'))
+
+    const blank = form(jpeg)
+    blank.append('context', '   ')
+    expect((await call(analyze, 'POST', '/x', { cookie: alice.cookie, body: blank })).status).toBe(201)
+    expect(prompts[2]).toBe(promptFor('en'))
+
+    const long = form(jpeg)
+    long.append('context', 'x'.repeat(501))
+    const tooLong = await call(analyze, 'POST', '/x', { cookie: alice.cookie, body: long })
+    expect(tooLong.status).toBe(400)
+    expect(tooLong.json.error.code).toBe('invalid_context')
+    expect(prompts).toHaveLength(3)
   })
 
   it('offers no catalogue match rather than an unrelated one', async () => {
