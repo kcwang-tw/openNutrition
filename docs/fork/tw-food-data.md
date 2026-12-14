@@ -20,8 +20,8 @@ scallion, stir-fried broccoli, braised fried tofu), and what to do next.
 
 ### 1. Import the Taiwan FDA Food Nutrient Database (top priority)
 
-Status: the importer (`npm run import:tfda`) is upstream since v0.3.2 (Discussion #42, PR #48). The data is not yet
-imported into our own database. The points below are the original plan.
+Status: the importer (`npm run import:tfda`) is upstream since v0.3.2 (Discussion #42, PR #48). The data was
+imported into the mac-mini database on 2026-12-09 (2,213 foods). The points below are the original plan.
 
 - Add a `tfda` source: change `FoodSource`, add a migration, add an import script under `scripts/import/`.
   The Swiss database is a model (`scripts/import/swiss-names.ts` writes multilingual names into the
