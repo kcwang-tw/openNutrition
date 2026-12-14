@@ -37,8 +37,10 @@ Discussion #42 whether they would take it.
 
 ### 2. Split composite dishes into ingredients
 
-Status: implemented on `feat/dish-ingredients` (not pushed). Design and resolved decisions:
-[dish-ingredients-design.md](dish-ingredients-design.md), kept here so the upstream PR carries code only.
+Status: dropped on 2026-12-14. Upstream PRs #102, #103 and #104 (for issue #69) work on the same problem, so we
+follow those instead. Our version was implemented on `feat/dish-ingredients`; the branch is kept locally, never
+pushed, and no PR is planned. Its design stays for reference:
+[dish-ingredients-design.md](dish-ingredients-design.md).
 
 - When nothing matches, ask the AI to split the dish into ingredients with estimated weights, for example
   stir-fried pork with scallion into pork slices 60 g, scallion 15 g, oil 8 g, then match each one. Show them

@@ -1,6 +1,7 @@
 # Design: split a composed dish into ingredients (photo analysis)
 
-Status: decided (section 11). Ready for implementation; read only this file to start.
+Status: dropped on 2026-12-14, kept for reference (see item 2 of `tw-food-data.md`). It was implemented but never
+pushed.
 Branch: `feat/dish-ingredients` (from `upstream/main` e1eb60e), meant to go back upstream.
 Plan source: item 2 of `docs/fork/tw-food-data.md` on `fork/base`.
 This document is not part of the upstream PR: before the PR opens it moves to `docs/fork/` on `fork/base`
